@@ -1,0 +1,28 @@
+# Decision Thresholds
+# Changing any value here takes effect on the next run.
+# Commit with a rationale comment so the change is auditable (Rule 10.1).
+
+# Minimum acceptable net margin (Rule 7.3 default: 20%)
+# Below-threshold candidates are deprioritised but retained in the database.
+margin_threshold: 0.20
+
+# Returns cost buffer as a fraction of revenue (Rule 7.2 default: 5%)
+returns_buffer_default: 0.05
+
+# PPC advertising cost buffer as a fraction of revenue (Rule 7.2 default: 15%)
+ppc_buffer_default: 0.15
+
+# Minimum estimated monthly revenue (£) to consider a niche viable
+min_monthly_revenue: 3000.0
+
+# Minimum estimated monthly unit sales
+min_monthly_units: 30
+
+# Maximum review count for the top listing before niche is too competitive
+max_review_count_for_entry: 400
+
+# Maximum BSR — products above this rank are likely too niche
+bsr_ceiling: 150000
+
+# API response cache TTL (seconds) — used when source-specific TTL not set
+api_cache_ttl_seconds: 86400

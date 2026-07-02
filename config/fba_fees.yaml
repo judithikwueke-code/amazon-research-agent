@@ -1,0 +1,72 @@
+# FBA Fee Schedule — Amazon UK
+# Source: Amazon Seller Central UK FBA fee schedule (published rates)
+# last_updated: 2026-05-22
+# next_review_due: 2026-08-22   (quarterly — Rule 7.1)
+#
+# All monetary values in GBP.
+# Update this file when Amazon publishes a fee change and commit with the date.
+
+# VAT rate applied to all Amazon fees (UK standard rate)
+vat_rate: 0.20
+
+# Referral fees by category (Rule 7.2 — category-specific)
+# Falls back to default_referral_fee_pct when category not listed.
+default_referral_fee_pct: 0.15
+default_min_referral_fee: 0.30
+
+category_overrides:
+  Home & Kitchen:
+    referral_fee_pct: 0.15
+    min_referral_fee: 0.30
+  Sports & Outdoors:
+    referral_fee_pct: 0.15
+    min_referral_fee: 0.30
+  Garden & Outdoors:
+    referral_fee_pct: 0.15
+    min_referral_fee: 0.30
+  Pet Supplies:
+    referral_fee_pct: 0.15
+    min_referral_fee: 0.30
+  Office Products:
+    referral_fee_pct: 0.15
+    min_referral_fee: 0.30
+  DIY & Tools:
+    referral_fee_pct: 0.12
+    min_referral_fee: 0.30
+  Baby:
+    referral_fee_pct: 0.08
+    min_referral_fee: 0.30
+  Electronics:
+    referral_fee_pct: 0.07
+    min_referral_fee: 0.30
+
+# FBA fulfilment fees by size tier (Royal Mail parity, post-2024 rates)
+fulfilment_fees:
+  small_parcel:
+    # Max: 330×250mm, ≤400g
+    base_fee: 1.99
+    per_kg_over_first: 0.0
+    first_kg_threshold: 0.4
+  standard_parcel:
+    # Max: 600×500×400mm, ≤2kg
+    base_fee: 2.70
+    per_kg_over_first: 0.50
+    first_kg_threshold: 0.5
+  large_parcel:
+    # Max: 1200×600×600mm, ≤23kg
+    base_fee: 4.49
+    per_kg_over_first: 0.80
+    first_kg_threshold: 1.0
+  oversize:
+    # >1200mm longest side or >23kg
+    base_fee: 8.49
+    per_kg_over_first: 1.20
+    first_kg_threshold: 5.0
+
+# Monthly storage fee per cubic metre (GBP)
+# Jan–Sep: £7.26/cbm; Oct–Dec: £11.48/cbm (peak surcharge)
+# Using Jan–Sep rate as default; update manually for Q4 runs
+storage_fee_per_cbm_monthly: 7.26
+
+# Inbound shipping estimate per kg (FBA prep centre → Amazon FC)
+inbound_shipping_per_kg: 1.50

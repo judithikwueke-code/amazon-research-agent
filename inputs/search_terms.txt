@@ -1,0 +1,11 @@
+# Search terms for PA-API keyword discovery
+# One term per line. Lines starting with # are ignored.
+# Be specific — broad terms return irrelevant ASINs.
+# Tip: use 2–4 word phrases that describe the product, not the niche.
+#
+# Examples (remove the # to activate):
+# bamboo kitchen organiser
+# foldable camping chair lightweight
+# pet water fountain quiet
+# led desk lamp usb
+# garden kneeler seat

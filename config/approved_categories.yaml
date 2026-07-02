@@ -1,0 +1,44 @@
+# Approved Categories Configuration
+# Last reviewed: 2026-05-22
+#
+# NARROW WHITELIST — only explicitly listed categories are eligible.
+# To enable a new category, add it here and commit with a rationale message.
+# The categorically prohibited list in Rule 4.3 cannot be enabled here.
+#
+# Gated categories (Rule 4.1) and high-risk categories (Rule 4.2) are
+# disabled by default and must be individually enabled below.
+
+enabled:
+  - name: Home & Kitchen
+    reason: "Unrestricted on amazon.co.uk; high search volume; good private-label opportunity"
+    keepa_category_id: 11052591
+    rainforest_url: "https://www.amazon.co.uk/gp/bestsellers/kitchen/"
+  - name: Sports & Outdoors
+    reason: "Unrestricted; strong demand; reorderable consumables and accessories"
+    keepa_category_id: 318949011
+    rainforest_url: "https://www.amazon.co.uk/gp/bestsellers/sports/"
+  - name: Garden & Outdoors
+    reason: "Unrestricted; seasonal demand well-captured by Google Trends"
+    keepa_category_id: 11052681
+    rainforest_url: "https://www.amazon.co.uk/gp/bestsellers/outdoors/"
+  - name: Pet Supplies
+    reason: "Unrestricted; repeat-purchase; brand loyalty relatively low in accessories"
+    keepa_category_id: 340831031
+    rainforest_url: "https://www.amazon.co.uk/gp/bestsellers/pet-supplies/"
+  - name: Office Products
+    reason: "Unrestricted; B2B demand; predictable BSR patterns"
+    keepa_category_id: 11052781
+    rainforest_url: "https://www.amazon.co.uk/gp/bestsellers/officeproduct/"
+  - name: DIY & Tools
+    reason: "Unrestricted; good wholesale opportunity; brand-owner lockout less common"
+    keepa_category_id: 11052561
+    rainforest_url: "https://www.amazon.co.uk/gp/bestsellers/diy/"
+  - name: Baby
+    reason: "Unrestricted subcategories only (not CPSIA-covered items); accessories focus"
+    keepa_category_id: 11052501
+    rainforest_url: "https://www.amazon.co.uk/gp/bestsellers/baby/"
+
+# These cannot be enabled here — Rule 4.3 hard block:
+# - Any niche where Amazon Basics / Solimo / Amazon own-brand is top 3
+# - Any niche where brand-owner is dominant seller
+# - Counterfeit-prone categories (luxury goods, branded electronics accessories)

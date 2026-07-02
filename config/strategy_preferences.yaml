@@ -1,0 +1,39 @@
+# Strategy Preferences
+# Scoring weights must sum to 1.0 within scoring_weights. The strategy
+# agent validates this on load.
+#
+# enabled_strategies: remove a strategy name to disable it globally.
+
+enabled_strategies:
+  - wholesale
+  - bundle
+  - private_label
+
+# Weights for composite opportunity score (must sum to 1.0)
+scoring_weights:
+  net_margin: 0.35
+  demand_depth: 0.25
+  competitive_risk: 0.25
+  ip_risk: 0.15
+
+# Target price range (GBP) — candidates outside this range are still evaluated
+# but flagged in reporting
+preferred_price_range:
+  min_gbp: 15.00
+  max_gbp: 60.00
+
+# Maximum product weight to keep FBA fees manageable
+preferred_weight_kg_max: 2.0
+
+# Capital ranges by strategy: units_low / units_high × COGS estimate
+# These produce the capital_range_low / high fields in StrategyRecord
+capital_ranges:
+  wholesale:
+    units_low: 50
+    units_high: 200
+  bundle:
+    units_low: 30
+    units_high: 100
+  private_label:
+    units_low: 200
+    units_high: 1000

@@ -1,0 +1,31 @@
+# COGS Heuristics
+# Used when the operator has not supplied an explicit product cost.
+# Any candidate evaluated with a heuristic COGS is flagged cogs_estimated: true.
+# Always verify actual supplier pricing before acting on margin figures.
+#
+# Values represent COGS as a fraction of the sale price (e.g. 0.30 = 30% of sale price).
+# The profitability agent generates a low estimate (factor × 0.85) and
+# a high estimate (factor × 1.15) to produce the margin range.
+
+default:
+  cogs_as_pct_of_sale_price: 0.32
+
+category_overrides:
+  Home & Kitchen:
+    cogs_as_pct_of_sale_price: 0.30
+    notes: "Manufactured goods — typical landed cost ~30% of RRP"
+  Sports & Outdoors:
+    cogs_as_pct_of_sale_price: 0.28
+    notes: "Equipment tends to have better margins than apparel"
+  Garden & Outdoors:
+    cogs_as_pct_of_sale_price: 0.30
+  Pet Supplies:
+    cogs_as_pct_of_sale_price: 0.28
+    notes: "Accessories; consumables may be slightly higher"
+  Office Products:
+    cogs_as_pct_of_sale_price: 0.25
+    notes: "Stationery and accessories often have strong margins"
+  DIY & Tools:
+    cogs_as_pct_of_sale_price: 0.32
+  Baby:
+    cogs_as_pct_of_sale_price: 0.30

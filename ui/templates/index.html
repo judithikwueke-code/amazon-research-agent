@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amazon Research Agent</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  display: flex;
+  font-family: -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  color: #111827;
+  background: #f0f2f5;
+  min-height: 100vh;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────── */
+.sidebar {
+  width: 220px;
+  min-height: 100vh;
+  background: #1a1d23;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  z-index: 100;
+}
+.sidebar-logo {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid #2a2f38;
+}
+.sidebar-logo-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sidebar-logo-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.sidebar-logo-text { color: #f9fafb; font-size: 13px; font-weight: 700; line-height: 1.2; }
+.sidebar-logo-sub { color: #6b7280; font-size: 11px; margin-top: 1px; }
+.sidebar-nav { flex: 1; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; }
+.nav-btn {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 9px 12px;
+  border-radius: 7px; border: none;
+  background: transparent;
+  color: #9ca3af; cursor: pointer;
+  font-size: 13px; font-weight: 500; text-align: left;
+  transition: background 0.12s, color 0.12s;
+}
+.nav-btn:hover { background: #242831; color: #e5e7eb; }
+.nav-btn.active { background: #2563eb; color: #fff; }
+.nav-icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto;
+  background: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.7);
+  font-size: 11px; font-weight: 600;
+  padding: 1px 7px; border-radius: 99px;
+  min-width: 20px; text-align: center;
+}
+.nav-btn.active .nav-badge { background: rgba(255,255,255,0.2); color: #fff; }
+.sidebar-footer {
+  padding: 14px 18px;
+  border-top: 1px solid #2a2f38;
+}
+.db-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; color: #6b7280;
+}
+.db-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+}
+.db-dot.offline { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+
+/* ── Main layout ─────────────────────────────────────────────────────── */
+.main { margin-left: 220px; flex: 1; min-height: 100vh; }
+.tab-pane { display: none; padding: 28px 32px; }
+.tab-pane.active { display: block; }
+
+/* ── Page header ─────────────────────────────────────────────────────── */
+.page-header { margin-bottom: 22px; display: flex; align-items: flex-end; justify-content: space-between; }
+.page-header-left h2 { font-size: 21px; font-weight: 700; color: #111827; letter-spacing: -0.4px; }
+.page-header-left p { color: #6b7280; font-size: 13px; margin-top: 3px; }
+.page-header-right { display: flex; gap: 8px; }
+.btn-refresh {
+  padding: 6px 14px; border-radius: 7px;
+  border: 1px solid #e5e7eb;
+  background: #fff; color: #374151;
+  cursor: pointer; font-size: 12px; font-weight: 500;
+  transition: background 0.12s;
+}
+.btn-refresh:hover { background: #f9fafb; }
+
+/* ── Stat cards ──────────────────────────────────────────────────────── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+@media (max-width: 1100px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+.stat-card {
+  background: #fff; border-radius: 10px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  position: relative; overflow: hidden;
+  cursor: default;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.stat-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+}
+.stat-card.s-new::after        { background: #3b82f6; }
+.stat-card.s-enriched::after   { background: #14b8a6; }
+.stat-card.s-profiled::after   { background: #6366f1; }
+.stat-card.s-assessed::after   { background: #8b5cf6; }
+.stat-card.s-decided::after    { background: #f59e0b; }
+.stat-card.s-shortlisted::after{ background: #22c55e; }
+.stat-card.s-rejected::after   { background: #9ca3af; }
+.stat-card-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #9ca3af; }
+.stat-card-value { font-size: 28px; font-weight: 800; color: #111827; margin-top: 4px; font-variant-numeric: tabular-nums; line-height: 1; }
+.stat-card.s-new .stat-card-value        { color: #2563eb; }
+.stat-card.s-enriched .stat-card-value   { color: #0f766e; }
+.stat-card.s-profiled .stat-card-value   { color: #4338ca; }
+.stat-card.s-assessed .stat-card-value   { color: #6d28d9; }
+.stat-card.s-decided .stat-card-value    { color: #b45309; }
+.stat-card.s-shortlisted .stat-card-value{ color: #15803d; }
+.stat-card.s-rejected .stat-card-value   { color: #6b7280; }
+
+/* ── Pipeline funnel card ────────────────────────────────────────────── */
+.card {
+  background: #fff; border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.card-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid #f3f4f6;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-header h3 { font-size: 14px; font-weight: 700; color: #111827; }
+.card-header small { font-size: 12px; color: #9ca3af; }
+.card-body { padding: 20px; }
+
+.pipeline-flow {
+  display: flex; align-items: center;
+  overflow-x: auto; gap: 0;
+  padding: 4px 0;
+}
+.pipeline-stage {
+  flex-shrink: 0;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 0 14px;
+}
+.pipeline-count {
+  font-size: 22px; font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.pipeline-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #9ca3af; margin-top: 3px; }
+.pipeline-arrow { color: #d1d5db; font-size: 20px; flex-shrink: 0; line-height: 1; padding-bottom: 16px; }
+.pipeline-divider { width: 1px; height: 48px; background: #e5e7eb; margin: 0 14px; flex-shrink: 0; }
+
+.p-new       { color: #2563eb; }
+.p-enriched  { color: #0f766e; }
+.p-profiled  { color: #4338ca; }
+.p-assessed  { color: #6d28d9; }
+.p-decided   { color: #b45309; }
+.p-shortlisted { color: #15803d; }
+.p-rejected  { color: #9ca3af; }
+
+/* ── Badges ──────────────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 99px;
+  font-size: 11px; font-weight: 600;
+  white-space: nowrap;
+}
+.b-new           { background: #dbeafe; color: #1d4ed8; }
+.b-enriched      { background: #ccfbf1; color: #0f766e; }
+.b-profiled      { background: #e0e7ff; color: #4338ca; }
+.b-assessed      { background: #ede9fe; color: #6d28d9; }
+.b-decided       { background: #fef3c7; color: #92400e; }
+.b-shortlisted   { background: #dcfce7; color: #15803d; }
+.b-rejected      { background: #f3f4f6; color: #6b7280; }
+.b-clear         { background: #dcfce7; color: #15803d; }
+.b-caution       { background: #fef3c7; color: #92400e; }
+.b-blocked       { background: #fee2e2; color: #991b1b; }
+.b-wholesale     { background: #dbeafe; color: #1d4ed8; }
+.b-bundle        { background: #ffedd5; color: #9a3412; }
+.b-private_label { background: #ede9fe; color: #6d28d9; }
+.b-none          { background: #f3f4f6; color: #6b7280; }
+.b-manual_seed        { background: #f3f4f6; color: #374151; }
+.b-keepa_best_sellers { background: #d1fae5; color: #065f46; }
+.b-keepa_movers_shakers { background: #cffafe; color: #155e75; }
+.b-paapi_keyword_search { background: #ede9fe; color: #5b21b6; }
+.b-unknown       { background: #f3f4f6; color: #9ca3af; }
+
+/* ── Tables ──────────────────────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead { background: #f9fafb; position: sticky; top: 0; z-index: 1; }
+th {
+  padding: 9px 14px;
+  text-align: left;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  color: #6b7280;
+  border-bottom: 1px solid #f3f4f6;
+  white-space: nowrap;
+}
+td { padding: 10px 14px; border-bottom: 1px solid #f9fafb; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tbody tr { transition: background 0.08s; }
+tbody tr:hover td { background: #f9fafb; }
+.mono { font-family: 'Courier New', 'Cascadia Code', 'Consolas', monospace; font-size: 12px; }
+.num { font-variant-numeric: tabular-nums; }
+.t-title { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; display: block; }
+.t-sub { font-size: 11px; color: #9ca3af; margin-top: 1px; }
+.score-wrap { display: flex; align-items: center; gap: 8px; }
+.score-val { font-weight: 700; font-size: 13px; min-width: 40px; }
+.score-track { width: 52px; height: 5px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #3b82f6, #2563eb); }
+.margin-cell { display: flex; flex-direction: column; }
+.margin-mid { font-weight: 700; font-size: 13px; }
+.margin-range { font-size: 11px; color: #9ca3af; }
+.flags { display: flex; gap: 3px; }
+.flag { font-size: 14px; cursor: help; }
+
+/* ── Filter bar ──────────────────────────────────────────────────────── */
+.filter-bar { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; display: flex; gap: 6px; flex-wrap: wrap; }
+.filter-btn {
+  padding: 4px 12px; border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  background: #fff; color: #374151;
+  cursor: pointer; font-size: 12px; font-weight: 500;
+  transition: all 0.1s;
+}
+.filter-btn:hover { background: #f9fafb; border-color: #d1d5db; }
+.filter-btn.active { background: #1a1d23; color: #fff; border-color: #1a1d23; }
+.filter-count { font-size: 10px; opacity: 0.7; margin-left: 4px; }
+
+/* ── Reports layout ──────────────────────────────────────────────────── */
+.reports-layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .reports-layout { grid-template-columns: 1fr; } }
+.report-list { display: flex; flex-direction: column; gap: 6px; }
+.report-item {
+  background: #fff; border-radius: 8px;
+  padding: 12px 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+  border: 2px solid transparent;
+  transition: border-color 0.12s, background 0.12s;
+}
+.report-item:hover { border-color: #93c5fd; }
+.report-item.selected { border-color: #2563eb; background: #eff6ff; }
+.report-ts { font-family: 'Courier New', monospace; font-size: 12px; font-weight: 600; color: #1e40af; }
+.report-date { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+.report-chevron { color: #d1d5db; font-size: 18px; }
+.report-item.selected .report-chevron { color: #2563eb; }
+.md-viewer {
+  background: #fff; border-radius: 10px;
+  padding: 28px 32px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  min-height: 300px;
+}
+.md-viewer h1 { font-size: 20px; font-weight: 800; margin-bottom: 16px; letter-spacing: -0.3px; }
+.md-viewer h2 { font-size: 16px; font-weight: 700; margin: 22px 0 10px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
+.md-viewer h3 { font-size: 14px; font-weight: 700; margin: 18px 0 8px; }
+.md-viewer p { margin-bottom: 10px; line-height: 1.65; font-size: 13px; }
+.md-viewer hr { border: none; border-top: 1px solid #e5e7eb; margin: 20px 0; }
+.md-viewer blockquote { border-left: 3px solid #3b82f6; padding: 6px 14px; color: #6b7280; margin: 8px 0; font-size: 12px; background: #f0f7ff; border-radius: 0 6px 6px 0; }
+.md-viewer strong { font-weight: 700; }
+.md-viewer code { font-family: monospace; background: #f3f4f6; padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+.md-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12px; }
+.md-table th, .md-table td { padding: 7px 12px; border: 1px solid #e5e7eb; text-align: left; }
+.md-table th { background: #f9fafb; font-weight: 700; font-size: 11px; }
+.md-table tr:hover td { background: #f9fafb; }
+
+/* ── Empty states ────────────────────────────────────────────────────── */
+.empty {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 60px 20px; color: #9ca3af; text-align: center;
+}
+.empty-icon { font-size: 36px; margin-bottom: 12px; }
+.empty-msg { font-size: 14px; font-weight: 600; color: #6b7280; }
+.empty-hint { font-size: 12px; margin-top: 6px; }
+
+/* ── Loading state ───────────────────────────────────────────────────── */
+.loading {
+  display: flex; align-items: center; justify-content: center;
+  padding: 60px 20px; color: #9ca3af;
+  gap: 10px; font-size: 13px;
+}
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid #e5e7eb;
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Shortlist rationale tooltip ─────────────────────────────────────── */
+.rationale-cell {
+  font-size: 12px; color: #6b7280;
+  max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  cursor: help;
+}
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ─────────────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-mark">
+      <div class="sidebar-logo-icon">📦</div>
+      <div>
+        <div class="sidebar-logo-text">Research Agent</div>
+        <div class="sidebar-logo-sub">amazon.co.uk</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <button class="nav-btn active" id="nav-dashboard" onclick="goto('dashboard')">
+      <span class="nav-icon">◻</span> Dashboard
+      <span class="nav-badge" id="nb-total">—</span>
+    </button>
+    <button class="nav-btn" id="nav-shortlist" onclick="goto('shortlist')">
+      <span class="nav-icon">🏆</span> Shortlist
+      <span class="nav-badge" id="nb-shortlist">—</span>
+    </button>
+    <button class="nav-btn" id="nav-candidates" onclick="goto('candidates')">
+      <span class="nav-icon">🗂</span> Candidates
+      <span class="nav-badge" id="nb-candidates">—</span>
+    </button>
+    <button class="nav-btn" id="nav-reports" onclick="goto('reports')">
+      <span class="nav-icon">📄</span> Reports
+      <span class="nav-badge" id="nb-reports">—</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="db-pill">
+      <div class="db-dot" id="db-dot"></div>
+      <span id="db-label">Connecting…</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ── Main content ─────────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- Dashboard -->
+  <section class="tab-pane active" id="tab-dashboard">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h2>Dashboard</h2>
+        <p>Pipeline overview and top shortlist candidates</p>
+      </div>
+      <div class="page-header-right">
+        <button class="btn-refresh" onclick="loadAll()">↻ Refresh</button>
+      </div>
+    </div>
+
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card s-new"><div class="stat-card-label">New</div><div class="stat-card-value">—</div></div>
+      <div class="stat-card s-enriched"><div class="stat-card-label">Enriched</div><div class="stat-card-value">—</div></div>
+      <div class="stat-card s-profiled"><div class="stat-card-label">Profiled</div><div class="stat-card-value">—</div></div>
+      <div class="stat-card s-assessed"><div class="stat-card-label">Assessed</div><div class="stat-card-value">—</div></div>
+      <div class="stat-card s-decided"><div class="stat-card-label">Decided</div><div class="stat-card-value">—</div></div>
+      <div class="stat-card s-shortlisted"><div class="stat-card-label">Shortlisted</div><div class="stat-card-value">—</div></div>
+      <div class="stat-card s-rejected"><div class="stat-card-label">Rejected</div><div class="stat-card-value">—</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Pipeline Flow</h3>
+        <small>Candidates by stage</small>
+      </div>
+      <div class="card-body">
+        <div class="pipeline-flow" id="pipeline-flow">
+          <div class="loading"><div class="spinner"></div> Loading…</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Top Shortlist</h3>
+        <small id="top-shortlist-count">—</small>
+      </div>
+      <div class="table-wrap">
+        <div id="top-shortlist-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shortlist -->
+  <section class="tab-pane" id="tab-shortlist">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h2>Shortlist</h2>
+        <p id="shortlist-subtitle">Ranked candidates ready for review</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <div id="shortlist-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Candidates -->
+  <section class="tab-pane" id="tab-candidates">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h2>Candidates</h2>
+        <p id="candidates-subtitle">All ASINs in the pipeline</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="filter-bar" id="filter-bar"></div>
+      <div class="table-wrap">
+        <div id="candidates-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Reports -->
+  <section class="tab-pane" id="tab-reports">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h2>Reports</h2>
+        <p>Generated shortlist reports — click to view</p>
+      </div>
+    </div>
+    <div class="reports-layout">
+      <div class="report-list" id="report-list"></div>
+      <div class="md-viewer" id="md-viewer">
+        <div class="empty">
+          <div class="empty-icon">📄</div>
+          <div class="empty-msg">Select a report to view</div>
+          <div class="empty-hint">Reports are generated by run_full_pipeline.py</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ── State ───────────────────────────────────────────────────────────────
+let STATS = {};
+let SHORTLIST = [];
+let CANDIDATES = [];
+let REPORTS = [];
+let activeFilter = 'all';
+
+// ── Tab navigation ───────────────────────────────────────────────────────
+function goto(name) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────
+function badge(cls, text) {
+  return `<span class="badge b-${cls || 'unknown'}">${text || '—'}</span>`;
+}
+function statusBadge(s) { return badge(s, s); }
+function verdictBadge(v) { return badge(v, v || '—'); }
+function strategyBadge(s) {
+  return badge(s || 'none', s ? s.replace(/_/g,' ') : '—');
+}
+function sourceBadge(s) {
+  const label = (s || '').replace(/_/g,' ');
+  return badge(s || 'unknown', label || '—');
+}
+function pct(v) { return v != null ? (v * 100).toFixed(1) + '%' : '—'; }
+function gbp(v) { return v != null ? '£' + Number(v).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,',') : '—'; }
+function score(v) { return v != null ? Number(v).toFixed(3) : '—'; }
+function scoreBar(v) {
+  const w = Math.min(100, Math.max(0, (v || 0) * 100));
+  return `<div class="score-wrap">
+    <span class="score-val num">${score(v)}</span>
+    <div class="score-track"><div class="score-fill" style="width:${w}%"></div></div>
+  </div>`;
+}
+function flags(r) {
+  const f = [];
+  if (r.cogs_estimated)        f.push(`<span class="flag" title="COGS estimated — verify actual supplier cost">⚠️</span>`);
+  if (r.ip_review_required)    f.push(`<span class="flag" title="IP review required (Rule 5.2)">🔴</span>`);
+  if (r.below_margin_threshold) f.push(`<span class="flag" title="Below 20% margin threshold">📉</span>`);
+  return f.length ? `<div class="flags">${f.join('')}</div>` : `<span style="color:#d1d5db">—</span>`;
+}
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Fetch & render all ───────────────────────────────────────────────────
+function loadAll() {
+  Promise.all([
+    fetch('/api/stats').then(r => r.json()),
+    fetch('/api/shortlist').then(r => r.json()),
+    fetch('/api/candidates').then(r => r.json()),
+    fetch('/api/reports').then(r => r.json()),
+  ]).then(([stats, shortlist, candidates, reports]) => {
+    STATS = stats;
+    SHORTLIST = shortlist;
+    CANDIDATES = candidates;
+    REPORTS = reports;
+    renderAll();
+  }).catch(err => {
+    console.error('Load failed:', err);
+    setDbStatus(false);
+  });
+}
+
+function renderAll() {
+  renderStats();
+  renderPipeline();
+  renderTopShortlist();
+  renderShortlist();
+  renderCandidates();
+  renderReports();
+  updateNavBadges();
+  setDbStatus(true);
+}
+
+function setDbStatus(ok) {
+  const dot = document.getElementById('db-dot');
+  const lbl = document.getElementById('db-label');
+  dot.className = 'db-dot' + (ok ? '' : ' offline');
+  lbl.textContent = ok ? 'DB connected' : 'DB unavailable';
+}
+
+function updateNavBadges() {
+  const total = Object.values(STATS).reduce((a,b) => a + b, 0);
+  document.getElementById('nb-total').textContent = total || '0';
+  document.getElementById('nb-shortlist').textContent = STATS.shortlisted || '0';
+  document.getElementById('nb-candidates').textContent = CANDIDATES.length || '0';
+  document.getElementById('nb-reports').textContent = REPORTS.length || '0';
+}
+
+// ── Stats cards ───────────────────────────────────────────────────────────
+const STATUS_CONFIG = [
+  { key: 'new',         label: 'New' },
+  { key: 'enriched',    label: 'Enriched' },
+  { key: 'profiled',    label: 'Profiled' },
+  { key: 'assessed',    label: 'Assessed' },
+  { key: 'decided',     label: 'Decided' },
+  { key: 'shortlisted', label: 'Shortlisted' },
+  { key: 'rejected',    label: 'Rejected' },
+];
+
+function renderStats() {
+  const grid = document.getElementById('stats-grid');
+  grid.innerHTML = STATUS_CONFIG.map(s => `
+    <div class="stat-card s-${s.key}">
+      <div class="stat-card-label">${s.label}</div>
+      <div class="stat-card-value" id="sv-${s.key}">0</div>
+    </div>
+  `).join('');
+  STATUS_CONFIG.forEach(s => animateCount(`sv-${s.key}`, STATS[s.key] || 0));
+}
+
+function animateCount(id, target) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (target === 0) { el.textContent = '0'; return; }
+  let v = 0;
+  const step = Math.max(1, Math.ceil(target / 25));
+  const t = setInterval(() => {
+    v = Math.min(v + step, target);
+    el.textContent = v;
+    if (v >= target) clearInterval(t);
+  }, 25);
+}
+
+// ── Pipeline funnel ───────────────────────────────────────────────────────
+function renderPipeline() {
+  const flow = document.getElementById('pipeline-flow');
+  const forward = STATUS_CONFIG.slice(0, 6);
+  let html = forward.map((s, i) => `
+    ${i > 0 ? '<span class="pipeline-arrow">→</span>' : ''}
+    <div class="pipeline-stage">
+      <div class="pipeline-count p-${s.key}">${STATS[s.key] || 0}</div>
+      <div class="pipeline-label">${s.label}</div>
+    </div>
+  `).join('');
+  html += `
+    <div class="pipeline-divider"></div>
+    <div class="pipeline-stage">
+      <div class="pipeline-count p-rejected">${STATS.rejected || 0}</div>
+      <div class="pipeline-label">Rejected</div>
+    </div>
+  `;
+  flow.innerHTML = html;
+}
+
+// ── Top shortlist (dashboard preview) ────────────────────────────────────
+function renderTopShortlist() {
+  const el = document.getElementById('top-shortlist-body');
+  const count = document.getElementById('top-shortlist-count');
+  if (SHORTLIST.length === 0) {
+    count.textContent = 'No shortlisted candidates';
+    el.innerHTML = emptyState('🏆', 'No shortlisted candidates yet', 'Run run_full_pipeline.py to generate results');
+    return;
+  }
+  count.textContent = `Top ${Math.min(5, SHORTLIST.length)} of ${SHORTLIST.length}`;
+  const top = SHORTLIST.slice(0, 5);
+  el.innerHTML = `<table>
+    <thead><tr>
+      <th>#</th><th>Product</th><th>Strategy</th>
+      <th>Score</th><th>Net Margin</th><th>Verdict</th>
+    </tr></thead>
+    <tbody>
+      ${top.map(r => `<tr>
+        <td style="font-weight:700;color:#6b7280;width:32px">${r.rank}</td>
+        <td>
+          <span class="t-title" title="${escHtml(r.title)}">${escHtml(r.title) || '—'}</span>
+          <span class="t-sub mono">${r.asin}</span>
+        </td>
+        <td>${strategyBadge(r.strategy)}</td>
+        <td>${scoreBar(r.composite_score)}</td>
+        <td>
+          <div class="margin-cell">
+            <span class="margin-mid">${pct(r.net_margin_midpoint)}</span>
+            <span class="margin-range">${pct(r.net_margin_low)}–${pct(r.net_margin_high)}</span>
+          </div>
+        </td>
+        <td>${verdictBadge(r.verdict)}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── Full shortlist ────────────────────────────────────────────────────────
+function renderShortlist() {
+  const el = document.getElementById('shortlist-body');
+  const sub = document.getElementById('shortlist-subtitle');
+  if (SHORTLIST.length === 0) {
+    sub.textContent = 'No shortlisted candidates';
+    el.innerHTML = emptyState('🏆', 'Shortlist is empty', 'Complete the full pipeline to see ranked candidates here');
+    return;
+  }
+  sub.textContent = `${SHORTLIST.length} candidate${SHORTLIST.length !== 1 ? 's' : ''} — research only, human review required`;
+  el.innerHTML = `<table>
+    <thead><tr>
+      <th style="width:36px">#</th>
+      <th>Product</th>
+      <th>Strategy</th>
+      <th>Score</th>
+      <th>Price</th>
+      <th>Net Margin</th>
+      <th>Verdict</th>
+      <th>Capital Range</th>
+      <th>Flags</th>
+      <th>Rationale</th>
+    </tr></thead>
+    <tbody>
+      ${SHORTLIST.map(r => `<tr>
+        <td style="font-weight:700;color:#6b7280">${r.rank}</td>
+        <td>
+          <span class="t-title" title="${escHtml(r.title)}">${escHtml(r.title) || '—'}</span>
+          <span class="t-sub mono">${r.asin}</span>
+          ${r.brand ? `<span class="t-sub">${escHtml(r.brand)}</span>` : ''}
+        </td>
+        <td>${strategyBadge(r.strategy)}</td>
+        <td>${scoreBar(r.composite_score)}</td>
+        <td class="num">${r.sale_price ? '£'+Number(r.sale_price).toFixed(2) : '—'}</td>
+        <td>
+          <div class="margin-cell">
+            <span class="margin-mid">${pct(r.net_margin_midpoint)}</span>
+            <span class="margin-range">${pct(r.net_margin_low)}–${pct(r.net_margin_high)}</span>
+          </div>
+        </td>
+        <td>${verdictBadge(r.verdict)}</td>
+        <td class="num" style="white-space:nowrap">${gbp(r.capital_low)}–${gbp(r.capital_high)}</td>
+        <td>${flags(r)}</td>
+        <td><div class="rationale-cell" title="${escHtml(r.rationale)}">${escHtml(r.rationale) || '—'}</div></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── Candidates ────────────────────────────────────────────────────────────
+function renderCandidates(filter) {
+  if (filter !== undefined) activeFilter = filter;
+  const sub = document.getElementById('candidates-subtitle');
+  const data = activeFilter === 'all'
+    ? CANDIDATES
+    : CANDIDATES.filter(c => c.status === activeFilter);
+
+  // Filter bar
+  const counts = {};
+  CANDIDATES.forEach(c => { counts[c.status] = (counts[c.status] || 0) + 1; });
+  const bar = document.getElementById('filter-bar');
+  const btns = [
+    { key: 'all', label: 'All', count: CANDIDATES.length },
+    ...STATUS_CONFIG.map(s => ({ key: s.key, label: s.label, count: counts[s.key] || 0 })),
+  ].filter(b => b.key === 'all' || b.count > 0);
+  bar.innerHTML = btns.map(b => `
+    <button class="filter-btn${activeFilter === b.key ? ' active' : ''}" onclick="renderCandidates('${b.key}')">
+      ${b.label}<span class="filter-count">${b.count}</span>
+    </button>
+  `).join('');
+
+  sub.textContent = `${data.length} candidate${data.length !== 1 ? 's' : ''}${activeFilter !== 'all' ? ' — ' + activeFilter : ''}`;
+
+  const el = document.getElementById('candidates-body');
+  if (data.length === 0) {
+    el.innerHTML = emptyState('🗂', `No ${activeFilter !== 'all' ? activeFilter : ''} candidates`, 'Run run_discovery.py to add candidates');
+    return;
+  }
+  el.innerHTML = `<table>
+    <thead><tr>
+      <th>ASIN</th><th>Title</th><th>Status</th><th>Source</th>
+      <th>Marketplace</th><th>Added</th><th>Updated</th>
+      <th>Rejection Reason</th>
+    </tr></thead>
+    <tbody>
+      ${data.map(c => `<tr>
+        <td class="mono">${c.asin}</td>
+        <td><span class="t-title" title="${escHtml(c.title)}" style="max-width:160px">${escHtml(c.title) || '—'}</span></td>
+        <td>${statusBadge(c.status)}</td>
+        <td>${sourceBadge(c.source)}</td>
+        <td style="color:#6b7280;font-size:12px">${c.marketplace || '—'}</td>
+        <td style="color:#6b7280;font-size:12px;white-space:nowrap">${c.inserted_at}</td>
+        <td style="color:#6b7280;font-size:12px;white-space:nowrap">${c.updated_at}</td>
+        <td style="color:#9ca3af;font-size:11px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+            title="${escHtml(c.rejection_reason)}">${escHtml(c.rejection_reason) || '—'}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── Reports ───────────────────────────────────────────────────────────────
+function renderReports() {
+  const list = document.getElementById('report-list');
+  if (REPORTS.length === 0) {
+    list.innerHTML = emptyState('📊', 'No reports yet', 'Run run_full_pipeline.py to generate reports');
+    return;
+  }
+  list.innerHTML = REPORTS.map(ts => {
+    const d = ts.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/);
+    const formatted = d ? `${d[1]}-${d[2]}-${d[3]} ${d[4]}:${d[5]} UTC` : ts;
+    return `<div class="report-item" data-ts="${ts}" onclick="loadReport('${ts}')">
+      <div>
+        <div class="report-ts">${ts}</div>
+        <div class="report-date">${formatted}</div>
+      </div>
+      <span class="report-chevron">›</span>
+    </div>`;
+  }).join('');
+}
+
+function loadReport(ts) {
+  document.querySelectorAll('.report-item').forEach(el => {
+    el.classList.toggle('selected', el.dataset.ts === ts);
+  });
+  const viewer = document.getElementById('md-viewer');
+  viewer.innerHTML = '<div class="loading"><div class="spinner"></div> Loading report…</div>';
+  fetch('/api/reports/' + ts + '/md')
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(md => { viewer.innerHTML = renderMarkdown(md); })
+    .catch(() => {
+      viewer.innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-msg">Could not load report</div></div>';
+    });
+}
+
+// ── Markdown renderer ─────────────────────────────────────────────────────
+function renderMarkdown(md) {
+  const lines = md.split('\n');
+  const out = [];
+  let inTable = false;
+
+  function inlineFmt(t) {
+    return t
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/`(.+?)`/g, '<code>$1</code>');
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const t = raw.trim();
+
+    if (t.startsWith('|') && t.endsWith('|')) {
+      const isSep = t.replace(/[\-|: ]/g,'').length === 0;
+      if (isSep) continue;
+      const cells = t.slice(1,-1).split('|').map(c => c.trim());
+      if (!inTable) {
+        out.push('<table class="md-table"><thead><tr>');
+        cells.forEach(c => out.push(`<th>${inlineFmt(c)}</th>`));
+        out.push('</tr></thead><tbody>');
+        inTable = true;
+      } else {
+        out.push('<tr>');
+        cells.forEach(c => out.push(`<td>${inlineFmt(c)}</td>`));
+        out.push('</tr>');
+      }
+      continue;
+    }
+    if (inTable) { out.push('</tbody></table>'); inTable = false; }
+
+    if (!t) { out.push(''); continue; }
+    if (t === '---') { out.push('<hr>'); continue; }
+    if (t.startsWith('### ')) { out.push(`<h3>${inlineFmt(t.slice(4))}</h3>`); continue; }
+    if (t.startsWith('## '))  { out.push(`<h2>${inlineFmt(t.slice(3))}</h2>`); continue; }
+    if (t.startsWith('# '))   { out.push(`<h1>${inlineFmt(t.slice(2))}</h1>`); continue; }
+    if (t.startsWith('> '))   { out.push(`<blockquote>${inlineFmt(t.slice(2))}</blockquote>`); continue; }
+    out.push(`<p>${inlineFmt(t)}</p>`);
+  }
+  if (inTable) out.push('</tbody></table>');
+  return out.join('\n');
+}
+
+function emptyState(icon, msg, hint) {
+  return `<div class="empty">
+    <div class="empty-icon">${icon}</div>
+    <div class="empty-msg">${msg}</div>
+    <div class="empty-hint">${hint}</div>
+  </div>`;
+}
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+loadAll();
+</script>
+</body>
+</html>

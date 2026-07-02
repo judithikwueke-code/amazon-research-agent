@@ -1,0 +1,28 @@
+# Marketplace Configuration
+# Defines research-only marketplace parameters.
+# DEFAULT_MARKETPLACE in .env must match a key here.
+# No seller marketplace endpoints are defined — this project has no Seller Central concept.
+
+amazon.co.uk:
+  pa_api_host: webservices.amazon.co.uk
+  pa_api_country: UK
+  keepa_domain: 2
+  currency: GBP
+  vat_rate: 0.20
+  locale: en_GB
+
+amazon.com:
+  pa_api_host: webservices.amazon.com
+  pa_api_country: US
+  keepa_domain: 1
+  currency: USD
+  vat_rate: 0.0
+  locale: en_US
+
+amazon.de:
+  pa_api_host: webservices.amazon.de
+  pa_api_country: DE
+  keepa_domain: 3
+  currency: EUR
+  vat_rate: 0.19
+  locale: de_DE

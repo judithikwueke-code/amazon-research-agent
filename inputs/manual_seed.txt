@@ -1,0 +1,16 @@
+# Amazon Product Research Agent — Manual Seed File
+#
+# This is the only permitted mechanism for supplying product candidates to the
+# pipeline (Rule 2.4). The operator pastes ASINs or Amazon product URLs
+# gathered from their own public browsing session.
+#
+# Format rules:
+#   - One ASIN or full Amazon product URL per line.
+#   - Lines beginning with # are comments and are ignored by the agent.
+#   - Blank lines are ignored.
+#   - ASINs are 10-character alphanumeric codes (e.g. B08N5WRWNW).
+#   - Full product URLs are accepted; the agent extracts the ASIN automatically.
+#
+# IMPORTANT: Do not paste URLs from a browser session that is also logged into
+# Seller Central, per Rule 1.5 (logical separation of research and seller
+# environments).
